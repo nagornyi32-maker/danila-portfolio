@@ -21,7 +21,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const observer=new I
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const toggle=document.querySelector('#workshop-toggle');
  let paused=reduced.matches,visible=true,clock=0,last=0,raf=0;
- const pictures=[45,52,43,24,19,41,42,35,34].map(i=>{const im=new Image();im.src='thumbs/'+media[i].id+'-480.webp';im.onload=()=>{if(paused)draw(clock)};return im});
+ const pictures=[45,52,43,57,60,41,42,35,34].map(i=>{const im=new Image();im.src='thumbs/'+media[i].id+'-480.webp';im.onload=()=>{if(paused)draw(clock)};return im});
  const C={edge:'#20252b',floor:'#30363d',grid:'#424950',steel:'#939da4',light:'#c9ced0',side:'#59626a',dark:'#363d44',belt:'#24292f',seam:'#636e77',gold:'#e8bc58',goldSide:'#987b42',paper:'#f1da9e',orange:'#f1c643'};
  function p(x,y,z=0){return [Math.round(198+(x-y)*.82),Math.round(55+(x+y)*.43-z)]}
  function poly(points,fill,stroke){ctx.beginPath();points.forEach((a,i)=>i?ctx.lineTo(...a):ctx.moveTo(...a));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
