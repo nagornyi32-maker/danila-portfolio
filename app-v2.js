@@ -21,7 +21,7 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const observer=new I
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  const toggle=document.querySelector('#workshop-toggle');
  let paused=reduced.matches,visible=true,clock=0,last=0,raf=0;
- const pictures=[45,52,43,57,60,41,42,35,34].map(i=>{const im=new Image();im.src='thumbs/'+media[i].id+'-480.webp';im.onload=()=>{if(paused)draw(clock)};return im});
+ const pictures=[45,52,57,60,42,41,35,34,16].map(i=>{const im=new Image();im.src='thumbs/'+media[i].id+'-480.webp';im.onload=()=>{if(paused)draw(clock)};return im});
  const C={edge:'#20252b',floor:'#30363d',grid:'#424950',steel:'#939da4',light:'#c9ced0',side:'#59626a',dark:'#363d44',belt:'#24292f',seam:'#636e77',gold:'#e8bc58',goldSide:'#987b42',paper:'#f1da9e',orange:'#f1c643'};
  function p(x,y,z=0){return [Math.round(198+(x-y)*.82),Math.round(55+(x+y)*.43-z)]}
  function poly(points,fill,stroke){ctx.beginPath();points.forEach((a,i)=>i?ctx.lineTo(...a):ctx.moveTo(...a));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1;ctx.stroke()}}
@@ -49,14 +49,14 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const observer=new I
   const objects=[]; const desks=[{x:47,y:176,im:0},{x:129,y:176,im:3}];
   desks.forEach(d=>objects.push({depth:d.x+d.y,draw:()=>table(d.x,d.y,pictures[d.im],d.im?'#a5b2bb':'#e4bd4f')}));
   // Each packet advances on the main belt, turns at its junction, then settles.
-  for(let i=0;i<5;i++){const age=(t+i*3.6)%18,dest=i%3,turn=[74,152,231][dest],im=pictures[(i+Math.floor((t+i*3.6)/18)*3)%pictures.length];let x,y,z=26;
+  for(let i=0;i<5;i++){const age=(t+i*3.6)%18,dest=i%3,turn=[74,152,231][dest],im=pictures[dest*3+((i+Math.floor((t+i*3.6)/18))%3)];let x,y,z=26;
    if(age<9){x=-12+(turn+12)*age/9;y=102;}else if(age<14){x=turn;y=102+(dest===2?-66:85)*(age-9)/5;}else{x=turn;y=dest===2?36:187;z=31;}
    if(age<.7||age>17.7)continue;
    objects.push({depth:x+y+5,draw:()=>folder(x,y,z,im)});
   }
   objects.sort((a,b)=>a.depth-b.depth).forEach(o=>o.draw());
   // One completed folder at each station makes the destination legible.
-  folder(89,207,31,pictures[2]);folder(171,207,31,pictures[4]);
+  folder(89,207,31,pictures[1]);folder(171,207,31,pictures[4]);
   // Small brass inset on the front edge of the platform.
   const [bx,by]=p(245,232,-3);ctx.fillStyle='#f1c643';ctx.fillRect(bx-8,by,16,2);
  }
@@ -71,7 +71,75 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const observer=new I
 })();
 
 
-(()=>{const entrance=document.querySelector('.entrance');if(!entrance)return;const stage=document.querySelector('.collage-stage'),hand=document.querySelector('.photo-handset'),dial=document.querySelector('.dial-turner');const targets=[...document.body.children].filter(x=>x!==entrance&&x.tagName!=='SCRIPT');targets.forEach(x=>x.inert=true);let running=false,done=false,raf=0,startTime=0;const reduced=matchMedia('(prefers-reduced-motion: reduce)');const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};function finish(){done=true;cancelAnimationFrame(raf);entrance.hidden=true;targets.forEach(x=>x.inert=false);document.body.classList.remove('intro-active');document.querySelector('.brand').focus({preventScroll:true})}
-function frame(now){if(done)return;const t=(now-startTime)/1000,fall=ease((t-.4)/1.15),swing=t>1.55?Math.sin((t-1.55)*7)*Math.exp(-(t-1.55)*1.7)*5:0;hand.style.transform=`translate3d(${-12*fall}%,${148*fall}%,0) rotate(${22*fall+swing}deg)`;const turn=t<1.7?ease((t-.7)/1)*120:(1-ease((t-1.8)/1.2))*120;dial.style.transform=`rotate(${turn}deg)`;if(t>2.9)entrance.classList.add('collage-dark');const zoom=ease((t-3.05)/1.3);stage.style.transform=`translate3d(0,${-7*zoom}%,0) scale(${1+1.4*zoom})`;if(t>3.9){const r=ease((t-3.9)/1)*Math.hypot(innerWidth,innerHeight);entrance.style.maskImage=`radial-gradient(circle at 50% 53%,transparent ${r}px,black ${r+1}px)`;entrance.style.webkitMaskImage=entrance.style.maskImage}if(t>=4.95){finish();return}raf=requestAnimationFrame(frame)}
-function start(){if(running||done)return;if(reduced.matches){finish();return}running=true;entrance.classList.add('collage-running');document.querySelector('.entrance-skip').textContent='Пропустить заставку ↗';startTime=performance.now();raf=requestAnimationFrame(frame)}document.querySelector('.entrance-phone').addEventListener('click',start);document.querySelector('.entrance-skip').addEventListener('click',finish);document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!done)finish()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)finish()});})();
+
+// ===== 2026-12 clarity redesign: navigation helpers and motion details =====
+const dnReduced=matchMedia('(prefers-reduced-motion: reduce)');
+window.dnGoto=function(target){
+ const go=sel=>{const el=document.querySelector(sel);if(el)el.scrollIntoView({behavior:dnReduced.matches?'auto':'smooth',block:'start'})};
+ if(!target)return;
+ if(target.startsWith('filter:')){const b=document.querySelector('.filters [data-filter="'+target.slice(7)+'"]');if(b)b.click();go('#works');return}
+ if(target==='reel'){go('#top');const v=document.querySelector('#showreel');if(v&&!dnReduced.matches){const p=v.play();if(p)p.catch(()=>{})}return}
+ if(target==='motion'){go('#motion');return}
+ go(target);
+};
+document.querySelectorAll('main [data-goto]').forEach(b=>b.addEventListener('click',()=>window.dnGoto(b.dataset.goto)));
+
+// Roll links: every letter turns over on hover, left to right.
+document.querySelectorAll('a[data-roll]').forEach(a=>{const text=a.textContent.trim();a.setAttribute('aria-label',text);const wrap=document.createElement('span');wrap.className='roll';wrap.setAttribute('aria-hidden','true');[...text].forEach((c,i)=>{const l=document.createElement('span');l.className='l';l.style.setProperty('--i',i);const a1=document.createElement('span'),a2=document.createElement('span');a1.textContent=c;a2.textContent=c;l.append(a1,a2);wrap.append(l)});a.replaceChildren(wrap)});
+
+// Liquid glass rim light follows the pointer.
+document.addEventListener('pointermove',e=>{const g=e.target.closest&&e.target.closest('.glass');if(!g)return;const r=g.getBoundingClientRect();g.style.setProperty('--gx',(e.clientX-r.left)+'px');g.style.setProperty('--gy',(e.clientY-r.top)+'px')},{passive:true});
+
+// Magnetic buttons: spring toward the pointer, label moves less for depth.
+(()=>{if(dnReduced.matches||!matchMedia('(hover:hover) and (pointer:fine)').matches)return;
+ const items=[...document.querySelectorAll('.magnetic')].map(el=>({el,label:el.querySelector('.magnetic-label'),x:0,y:0,vx:0,vy:0,lx:0,ly:0,lvx:0,lvy:0,tx:0,ty:0}));
+ if(!items.length)return;let raf=0,last=0,px=-9999,py=-9999;
+ function target(){items.forEach(it=>{const r=it.el.getBoundingClientRect();if(!r.width){it.tx=it.ty=0;return}const cx=r.left+r.width/2-it.x,cy=r.top+r.height/2-it.y,dx=px-cx,dy=py-cy,R=Math.max(r.width,r.height)/2+70,d=Math.hypot(dx,dy);const k=d<R?1-d/R*.35:0;it.tx=dx*.2*k;it.ty=dy*.24*k})}
+ function spring(p,v,t,dt,k,c){v+=(t-p)*k*dt;v*=Math.exp(-c*dt);return[p+v*dt,v]}
+ function tick(now){const dt=Math.min(.032,last?(now-last)/1000:.016);last=now;target();let moving=false;items.forEach(it=>{[it.x,it.vx]=spring(it.x,it.vx,it.tx,dt,170,13);[it.y,it.vy]=spring(it.y,it.vy,it.ty,dt,170,13);[it.lx,it.lvx]=spring(it.lx,it.lvx,it.tx*.45,dt,220,15);[it.ly,it.lvy]=spring(it.ly,it.lvy,it.ty*.45,dt,220,15);it.el.style.transform=`translate3d(${it.x.toFixed(2)}px,${it.y.toFixed(2)}px,0)`;if(it.label)it.label.style.transform=`translate3d(${it.lx.toFixed(2)}px,${it.ly.toFixed(2)}px,0)`;if(Math.abs(it.x-it.tx)+Math.abs(it.y-it.ty)+Math.abs(it.vx)+Math.abs(it.vy)>.05)moving=true});raf=moving?requestAnimationFrame(tick):0;if(!raf)last=0}
+ addEventListener('pointermove',e=>{px=e.clientX;py=e.clientY;if(!raf)raf=requestAnimationFrame(tick)},{passive:true});
+ document.addEventListener('pointerleave',()=>{px=py=-9999;if(!raf)raf=requestAnimationFrame(tick)});
+})();
+
+// Word roll: services rotate in the hero line.
+(()=>{const box=document.querySelector('.word-roll');if(!box)return;const words=[...box.children];if(!words.length)return;words[0].classList.add('on');if(dnReduced.matches)return;let i=0,visible=true;
+ new IntersectionObserver(e=>{visible=e[0].isIntersecting},{threshold:.1}).observe(box);
+ setInterval(()=>{if(!visible||document.hidden)return;const cur=words[i];i=(i+1)%words.length;const next=words[i];cur.classList.remove('on');cur.classList.add('out');next.classList.remove('out');next.classList.add('on');setTimeout(()=>cur.classList.remove('out'),750)},2600)})();
+
+// Filters: one pill slides between the options.
+(()=>{const box=document.querySelector('.filters'),pill=box&&box.querySelector('.filter-pill');if(!pill)return;box.classList.remove('no-pill');
+ function place(){const b=box.querySelector('[aria-pressed="true"]');if(!b)return;pill.style.width=b.offsetWidth+'px';pill.style.height=b.offsetHeight+'px';pill.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop}px)`}
+ new MutationObserver(place).observe(box,{subtree:true,attributes:true,attributeFilter:['aria-pressed']});addEventListener('resize',place);if(document.fonts)document.fonts.ready.then(place);place()})();
+
+// Copy the Telegram handle with a short confirmation.
+document.querySelectorAll('.copy-btn').forEach(b=>{const label=b.querySelector('.copy-text'),idle=label.textContent;let timer=0;b.addEventListener('click',async()=>{const text=b.dataset.copy;let ok=false;try{await navigator.clipboard.writeText(text);ok=true}catch(e){const t=document.createElement('textarea');t.value=text;t.style.position='fixed';t.style.opacity='0';document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch(_){}t.remove()}label.textContent=ok?'Скопировано':'Ник: '+text;b.classList.toggle('copied',ok);clearTimeout(timer);timer=setTimeout(()=>{label.textContent=idle;b.classList.remove('copied')},2200)})});
+
+// Entrance: the dial "calls" the chosen service, then opens the site on its examples.
+(()=>{const entrance=document.querySelector('.entrance');if(!entrance)return;const stage=entrance.querySelector('.collage-stage'),hand=entrance.querySelector('.photo-handset'),dial=entrance.querySelector('.dial-turner'),skip=entrance.querySelector('.entrance-skip'),marks=[...entrance.querySelectorAll('.dial-mark')];
+ const targets=[...document.body.children].filter(x=>x!==entrance&&x.tagName!=='SCRIPT');
+ let running=false,done=false,raf=0,startTime=0,turnTo=120,after=null,cx=innerWidth/2,cy=innerHeight/2;
+ const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)};
+ function finish(){if(done)return;done=true;cancelAnimationFrame(raf);entrance.hidden=true;targets.forEach(x=>x.inert=false);document.body.classList.remove('intro-active');try{sessionStorage.setItem('dn-entered','1')}catch(e){}if(after){const t=after;requestAnimationFrame(()=>window.dnGoto(t))}else{const b=document.querySelector('.brand');if(b)b.focus({preventScroll:true})}}
+ let seen=false;try{seen=sessionStorage.getItem('dn-entered')==='1'}catch(e){}
+ if(seen||location.hash.length>1){finish();return}
+ targets.forEach(x=>x.inert=true);
+ function frame(now){if(done)return;const t=(now-startTime)/1000,fall=ease((t-.4)/1.15),swing=t>1.55?Math.sin((t-1.55)*7)*Math.exp(-(t-1.55)*1.7)*5:0;hand.style.transform=`translate3d(${-12*fall}%,${148*fall}%,0) rotate(${22*fall+swing}deg)`;const turn=t<1.7?ease((t-.7)/1)*turnTo:(1-ease((t-1.8)/1.2))*turnTo;dial.style.transform=`rotate(${turn}deg)`;if(t>2.9)entrance.classList.add('collage-dark');const zoom=ease((t-3.05)/1.3);stage.style.transform=`translate3d(0,${-7*zoom}%,0) scale(${1+1.4*zoom})`;if(t>3.9){const far=Math.max(Math.hypot(cx,cy),Math.hypot(innerWidth-cx,cy),Math.hypot(cx,innerHeight-cy),Math.hypot(innerWidth-cx,innerHeight-cy));const r=ease((t-3.9)/1)*far;entrance.style.maskImage=`radial-gradient(circle at ${cx}px ${cy}px,transparent ${r}px,black ${r+1}px)`;entrance.style.webkitMaskImage=entrance.style.maskImage}if(t>=4.95){finish();return}raf=requestAnimationFrame(frame)}
+ function start(digit,goto){if(running||done)return;after=goto||null;turnTo=digit?100+23*(digit-1):120;if(dnReduced.matches||entrance.scrollTop>40){finish();return}running=true;const r=stage.getBoundingClientRect();cx=r.left+r.width/2;cy=r.top+r.height*.5;marks.forEach(m=>m.classList.remove('on'));entrance.classList.add('collage-running');skip.textContent='Пропустить ↗';startTime=performance.now();raf=requestAnimationFrame(frame)}
+ const show=n=>marks.forEach(m=>m.classList.toggle('on',m.dataset.mark===String(n)));
+ entrance.querySelectorAll('[data-dial]').forEach(b=>{b.addEventListener('mouseenter',()=>show(b.dataset.dial));b.addEventListener('focus',()=>show(b.dataset.dial));b.addEventListener('mouseleave',()=>show(0));b.addEventListener('blur',()=>show(0));b.addEventListener('click',()=>start(Number(b.dataset.dial),b.dataset.goto))});
+ entrance.querySelector('.entrance-phone').addEventListener('click',()=>start(0,null));
+ entrance.querySelector('.entrance-enter').addEventListener('click',()=>start(0,null));
+ skip.addEventListener('click',finish);
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!done)finish()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)finish()});
+})();
+
+// Direction tiles: preview video plays on hover (desktop) or when in view (touch).
+(()=>{const tiles=[...document.querySelectorAll('.dir')].filter(t=>t.querySelector('video'));if(!tiles.length||dnReduced.matches)return;
+ const load=v=>{if(!v.src&&v.dataset.src)v.src=v.dataset.src};
+ const play=t=>{const v=t.querySelector('video');load(v);const p=v.play();if(p)p.then(()=>t.classList.add('playing')).catch(()=>{})};
+ const stop=t=>{const v=t.querySelector('video');v.pause();t.classList.remove('playing')};
+ if(matchMedia('(hover:hover) and (pointer:fine)').matches){tiles.forEach(t=>{t.addEventListener('mouseenter',()=>play(t));t.addEventListener('mouseleave',()=>stop(t));t.addEventListener('focus',()=>play(t));t.addEventListener('blur',()=>stop(t))})}
+ else{const io=new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting&&e.intersectionRatio>.6?play(e.target):stop(e.target)),{threshold:[0,.6,1]});tiles.forEach(t=>io.observe(t))}})();
+
 ;(()=>{const v=document.querySelector('#showreel');if(!v)return;const s=document.querySelector('#showreel-sound');const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;let inView=true;const play=()=>{if(inView&&!document.hidden&&!reduced){const p=v.play();if(p)p.catch(()=>{})}};if(reduced){v.removeAttribute('autoplay');v.pause()}new IntersectionObserver(e=>{inView=e[0].isIntersecting;inView?play():v.pause()},{threshold:.25}).observe(v);document.addEventListener('visibilitychange',()=>document.hidden?v.pause():play());s.addEventListener('click',()=>{v.muted=!v.muted;s.setAttribute('aria-pressed',String(!v.muted));s.textContent=v.muted?'Включить звук':'Выключить звук';if(!v.muted){v.play().catch(()=>{})}});document.querySelector('#showreel-open').addEventListener('click',()=>{v.pause();v.muted=true;s.setAttribute('aria-pressed','false');s.textContent='Включить звук';const f=document.querySelector('.film[data-video="53"]');if(f)f.click()});const dlg=document.querySelector('dialog');if(dlg)dlg.addEventListener('close',play)})();
