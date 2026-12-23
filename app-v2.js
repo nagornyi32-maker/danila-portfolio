@@ -21,7 +21,10 @@ async function say(t){word.classList.add('off');await wait(calm?0:170);text=t;wo
 /* ---------- rotary dial ---------- */
 const dialEl=$('.dial'),rotor=$('.rotor'),STOP=31,STEP=25.56,deg=d=>-65.5-STEP*((d||10)-1),full=d=>STOP-deg(d);
 let rot=0,spin=0,busy=false;
-const put=a=>{const k=Math.floor(a/STEP);if(k!==put.k){put.k=k;click(.07,1700)}rot=a;rotor.style.transform=`rotate(${a}deg)`};put.k=0;
+/* tap hint: a thin ring on a finger hole; later it only follows the mouse */
+const hint=$('.taphint'),HOLE=[[65.3,82],[65.8,15.6],[50,13.1],[34.1,16.4],[22,26],[14.2,39.4],[12.9,54.4],[18.9,69.7],[31.1,80.6],[48.3,85.2]];
+const aim=d=>{hint.style.setProperty('--x',HOLE[d][0]+'%');hint.style.setProperty('--y',HOLE[d][1]+'%')};aim(4);
+const put=a=>{const k=Math.floor(a/STEP);if(k!==put.k){put.k=k;click(.07,1700)}rot=a;rotor.style.transform=`rotate(${a}deg)`;hint.style.setProperty('--r',a+'deg')};put.k=0;
 function run(from,to,ms,fn=t=>t){const id=++spin;return new Promise(res=>{if(calm){put(to);return res()}const t0=performance.now();(function f(n){if(id!==spin)return res();const t=clamp((n-t0)/ms);put(from+(to-from)*fn(t));t<1?requestAnimationFrame(f):res()})(t0)})}
 const back=()=>run(rot,0,Math.max(120,rot*3.1));
 async function dial(d){if(busy)return;busy=true;wake();const m=full(d);await run(0,m,200+m*1.7,t=>t<.5?2*t*t:1-(-2*t+2)**2/2);click(.22,900);connect(d);await wait(60);await back();busy=false}
@@ -29,9 +32,9 @@ const polar=e=>{const r=dialEl.getBoundingClientRect(),x=e.clientX-r.left-r.widt
 const norm=a=>((a+540)%360)-180;let g=null;
 function hit(p){if(p.r<.25||p.r>.52)return null;let best=null,bd=15;for(let d=0;d<10;d++){const x=Math.abs(norm(p.a-deg(d)));if(x<bd){bd=x;best=d}}return best}
 dialEl.addEventListener('pointerdown',e=>{if(busy)return;const p=polar(e),d=hit(p);if(d==null)return;wake();audio();dialEl.setPointerCapture(e.pointerId);spin++;g={d,last:p.a,sum:0,moved:0};click(.1)});
-dialEl.addEventListener('pointermove',e=>{if(!g)return;const p=polar(e),dl=norm(p.a-g.last);g.last=p.a;g.sum=clamp(g.sum+dl,-20,full(g.d)+20);g.moved=Math.max(g.moved,Math.abs(g.sum));put(clamp(g.sum,0,full(g.d)))});
+dialEl.addEventListener('pointermove',e=>{if(!g){if(e.pointerType==='mouse'){const d=busy?null:hit(polar(e));dialEl.style.cursor=d==null?'':'pointer';hint.classList.toggle('over',d!=null);if(d!=null)aim(d);else if(!touched)aim(4)}return}const p=polar(e),dl=norm(p.a-g.last);g.last=p.a;g.sum=clamp(g.sum+dl,-20,full(g.d)+20);g.moved=Math.max(g.moved,Math.abs(g.sum));put(clamp(g.sum,0,full(g.d)))});
 async function up(){if(!g)return;const {d,moved}=g;g=null;if(moved<7){put(0);dial(d);return}busy=true;if(rot>full(d)-16){click(.22,900);connect(d)}await back();busy=false}
-dialEl.addEventListener('pointerup',up);dialEl.addEventListener('pointercancel',()=>{g=null;back()});
+dialEl.addEventListener('pointerleave',()=>{if(g)return;hint.classList.remove('over');if(!touched)aim(4)});dialEl.addEventListener('pointerup',up);dialEl.addEventListener('pointercancel',()=>{g=null;back()});
 $$('[data-dial]').forEach(b=>b.onclick=()=>{if(!b.closest('.stage'))scrollTo({top:0,behavior:calm?'auto':'smooth'});const go=()=>dial(+b.dataset.dial);b.closest('.stage')?go():setTimeout(go,calm?0:650)});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||$('dialog').open)return;if(/^\d$/.test(e.key)&&scrollY<innerHeight*.6)dial(+e.key);if(e.key==='Escape'&&current!=null)hang()});
 $('.lucky').onclick=()=>{let n;do n=1+Math.floor(Math.random()*9);while(n===current);click(.2,600);dial(n)};
@@ -57,8 +60,8 @@ async function connect(d){const id=++call,L=LINES[d];current=d;stage.classList.a
 function hang(){call++;current=null;item=null;show.replaceChildren();stage.classList.remove('call');phone.classList.remove('live');$('.tag').textContent='';$$('.keys button').forEach(b=>b.setAttribute('aria-pressed','false'));click(.25,500);paint('#86b3e6',true);say('Алло?')}
 
 /* the phone rings until someone answers */
-let touched=false;function wake(){touched=true;phone.classList.remove('ring')}
-if(!calm)setInterval(()=>{if(touched||document.hidden||scrollY>200)return;phone.classList.remove('ring');phone.offsetWidth;phone.classList.add('ring');run(0,34,420,t=>1-(1-t)**2).then(()=>!g&&!busy&&back())},4200);
+let touched=false;function wake(){touched=true;hint.classList.add('gone');hint.classList.remove('over');phone.classList.remove('ring')}
+if(!calm)setInterval(()=>{if(touched||document.hidden||scrollY>200)return;phone.classList.remove('ring');phone.offsetWidth;phone.classList.add('ring');if(hint.classList.contains('over'))return;run(0,34,420,t=>1-(1-t)**2).then(()=>!g&&!busy&&back())},4200);
 
 /* ---------- films ---------- */
 const films=$$('.film'),hover=matchMedia('(hover:hover) and (pointer:fine)').matches;
