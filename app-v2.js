@@ -42,9 +42,9 @@ async function say(t){word.classList.add('off');await wait(calm?0:170);text=t;wo
 const dialEl=$('.dial'),rotor=$('.rotor'),STOP=31,STEP=25.56,deg=d=>-65.5-STEP*((d||10)-1),full=d=>STOP-deg(d);
 let rot=0,spin=0,busy=false,touched=false;
 /* ten finger holes that really sink: each one is a cut-out of the dial itself */
-const pitBox=$('.pits'),HOLE=[[65.3,82],[65.8,15.6],[50,13.1],[34.1,16.4],[22,26],[14.2,39.4],[12.9,54.4],[18.9,69.7],[31.1,80.6],[48.3,85.2]],PW=15.2;
+const pitBox=$('.pits'),HOLE=[[66,84.2],[67.9,12],[50,9],[32.1,13.1],[19.3,24.5],[11.7,39.5],[10.7,55.5],[17.3,71.5],[30.2,82.8],[48.2,87.5]],PW=16.2;
 const pits=HOLE.map(([x,y])=>{const p=document.createElement('i'),f=document.createElement('b');p.style.left=x+'%';p.style.top=y+'%';f.style.backgroundImage=`url("${rotor.src}")`;f.style.backgroundPosition=[x,y].map(v=>(v-PW/2)/(100-PW)*100+'%').join(' ');p.append(f);pitBox.append(p);return p});
-const press=d=>{pits.forEach((p,i)=>p.classList.toggle('down',i===d));if(d==null){dialEl.style.transform='';return}const[x,y]=HOLE[d];dialEl.style.transform=`perspective(700px) rotateX(${(50-y)*-.13}deg) rotateY(${(x-50)*-.13}deg)`};
+const press=d=>{pits.forEach((p,i)=>p.classList.toggle('down',i===d));if(d==null){dialEl.style.transform='';return}const[x,y]=HOLE[d];dialEl.style.transform=`perspective(700px) rotateX(${(50-y)*-.06}deg) rotateY(${(x-50)*-.06}deg)`};
 const lift=d=>pits.forEach((p,i)=>p.classList.toggle('up',i===d));
 const put=a=>{const k=Math.floor(a/STEP);if(k!==put.k){put.k=k;if(touched)snd.tick(a<rot)}rot=a;rotor.style.transform=`rotate(${a}deg)`;pitBox.style.transform=rotor.style.transform};put.k=0;
 function run(from,to,ms,fn=t=>t){const id=++spin;return new Promise(res=>{if(calm){put(to);return res()}const t0=performance.now();(function f(n){if(id!==spin)return res();const t=clamp((n-t0)/ms);put(from+(to-from)*fn(t));t<1?requestAnimationFrame(f):res()})(t0)})}
