@@ -40,7 +40,7 @@ async function say(t){word.classList.add('off');await wait(calm?0:170);text=t;wo
 
 /* ---------- rotary dial ---------- */
 const dialEl=$('.dial'),rotor=$('.rotor'),STOP=31,STEP=25.56,deg=d=>-65.5-STEP*((d||10)-1),full=d=>STOP-deg(d);
-let rot=0,spin=0,busy=false,touched=false;
+let g=null,rot=0,spin=0,busy=false,touched=false;
 /* ten finger holes that really sink: each one is a cut-out of the dial itself */
 const pitBox=$('.pits'),HOLE=[[66.29,84.1],[65.67,15.61],[49.3,12.22],[33.07,16.22],[20.15,26.83],[13.07,41.98],[13.23,58.69],[20.57,73.71],[33.68,84.08],[49.99,87.79]],PW=13.8;
 const pits=HOLE.map(([x,y])=>{const p=document.createElement('i'),f=document.createElement('b');p.style.left=x+'%';p.style.top=y+'%';f.style.backgroundImage=`url("${rotor.src}")`;f.style.backgroundPosition=[x,y].map(v=>(v-PW/2)/(100-PW)*100+'%').join(' ');p.append(f);pitBox.append(p);return p});
@@ -49,14 +49,20 @@ const lift=d=>pits.forEach((p,i)=>p.classList.toggle('up',i===d));
 const put=a=>{const k=Math.floor(a/STEP);if(k!==put.k){put.k=k;if(touched)snd.tick(a<rot)}rot=a;rotor.style.transform=`rotate(${a}deg)`;pitBox.style.transform=rotor.style.transform};put.k=0;
 function run(from,to,ms,fn=t=>t){const id=++spin;return new Promise(res=>{if(calm){put(to);return res()}const t0=performance.now();(function f(n){if(id!==spin)return res();const t=clamp((n-t0)/ms);put(from+(to-from)*fn(t));t<1?requestAnimationFrame(f):res()})(t0)})}
 const back=()=>{const ms=Math.max(120,rot*3.1);if(!calm)snd.whirr(ms/1000);return run(rot,0,ms)};
-async function dial(d){if(busy)return;busy=true;wake();lift(null);const m=full(d);press(d);await wait(calm?0:150);await run(0,m,200+m*1.7,t=>t<.5?2*t*t:1-(-2*t+2)**2/2);snd.stop();buzz(14);press(null);connect(d);await wait(60);await back();busy=false}
+/* a digit is never lost: a new press interrupts whatever the dial is doing, runs it home and dials */
+let job=0;
+async function dial(d,keep){const j=++job,old=()=>j!==job;busy=true;g=null;wake();lift(null);press(null);
+ if(rot>0&&!(keep&&rot<full(d))){await run(rot,0,Math.min(190,60+rot*.6));if(old())return}
+ const m=full(d),from=rot;press(d);await wait(calm||from?0:150);if(old())return;
+ await run(from,m,200+(m-from)*1.7,t=>t<.5?2*t*t:1-(-2*t+2)**2/2);if(old())return;await land(d,j)}
+async function land(d,j){snd.stop();buzz(14);press(null);connect(d);await wait(60);if(j!==job)return;await back();if(j===job)busy=false}
 const polar=e=>{const r=dialEl.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;return{a:Math.atan2(y,x)*180/Math.PI,r:Math.hypot(x,y)/r.width}};
-const norm=a=>((a+540)%360)-180;let g=null;
+const norm=a=>((a+540)%360)-180;
 function hit(p){if(p.r<.25||p.r>.52)return null;let best=null,bd=15;for(let d=0;d<10;d++){const x=Math.abs(norm(p.a-deg(d)));if(x<bd){bd=x;best=d}}return best}
-dialEl.addEventListener('pointerdown',e=>{if(busy)return;const p=polar(e),d=hit(p);if(d==null)return;wake();audio();dialEl.setPointerCapture(e.pointerId);spin++;g={d,last:p.a,sum:0,moved:0};lift(null);press(d);snd.press();buzz(8)});
+dialEl.addEventListener('pointerdown',e=>{if(e.button||g)return;const p=polar(e),d=hit(p);if(d==null)return;if(busy){audio();snd.press();buzz(8);dial(d);return}wake();audio();dialEl.setPointerCapture(e.pointerId);spin++;g={d,last:p.a,sum:0,moved:0};lift(null);press(d);snd.press();buzz(8)});
 dialEl.addEventListener('pointermove',e=>{if(!g){if(e.pointerType==='mouse'){const d=busy?null:hit(polar(e));dialEl.style.cursor=d==null?'':'pointer';lift(d)}return}const p=polar(e),dl=norm(p.a-g.last);g.last=p.a;g.sum=clamp(g.sum+dl,-20,full(g.d)+20);g.moved=Math.max(g.moved,Math.abs(g.sum));put(clamp(g.sum,0,full(g.d)))});
-async function up(){if(!g)return;const {d,moved}=g;g=null;if(moved>=7)press(null);if(moved<7){put(0);dial(d);return}busy=true;if(rot>full(d)-16){snd.stop();connect(d)}await back();busy=false}
-dialEl.addEventListener('pointerleave',()=>{if(!g)lift(null)});dialEl.addEventListener('pointerup',up);dialEl.addEventListener('pointercancel',()=>{g=null;press(null);back()});
+function up(){if(!g)return;const{d}=g;g=null;if(rot>full(d)-16){busy=true;land(d,++job)}else dial(d,true)}
+dialEl.addEventListener('pointerleave',()=>{if(!g)lift(null)});dialEl.addEventListener('pointerup',up);dialEl.addEventListener('pointercancel',up);
 $$('[data-dial]').forEach(b=>b.onclick=()=>{if(!b.closest('.stage'))scrollTo({top:0,behavior:calm?'auto':'smooth'});const go=()=>dial(+b.dataset.dial);b.closest('.stage')?go():setTimeout(go,calm?0:650)});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||$('dialog').open)return;if(/^\d$/.test(e.key)&&scrollY<innerHeight*.6)dial(+e.key);if(e.key==='Escape'&&current!=null)hang()});
 $('.lucky').onclick=()=>{let n;do n=1+Math.floor(Math.random()*9);while(n===current);snd.button();dial(n)};
@@ -79,7 +85,7 @@ async function connect(d){const id=++call,L=LINES[d];current=d;stage.classList.a
  b.append(e);b.onclick=()=>open(L.m,[1,2,3,4,5,6,7,8,9].map(n=>LINES[n].m));
  b.style.visibility='hidden';show.append(b);size();
  if(!isVid(m)&&e.decode)await Promise.race([e.decode().catch(()=>{}),wait(2500)]);await wait(calm?0:180);if(id!==call)return;b.style.visibility='';holes(b);if(isVid(m)){if(!calm)e.play().catch(()=>{})}else{const hi=new Image();hi.src=`media/${m.i}.jpg`;(hi.decode?hi.decode():Promise.resolve()).then(()=>{if(id===call)e.src=hi.src}).catch(()=>{})}}
-function hang(){call++;current=null;item=null;show.replaceChildren();stage.classList.remove('call');phone.classList.remove('live');cord.kick();$('.tag').textContent='';$$('.keys button').forEach(b=>b.setAttribute('aria-pressed','false'));snd.hang();paint('#86b3e6',true);say('Алло?')}
+function hang(){call++;job++;g=null;press(null);if(rot>0){const j=job;busy=true;back().then(()=>{if(j===job)busy=false})}else busy=false;current=null;item=null;show.replaceChildren();stage.classList.remove('call');phone.classList.remove('live');cord.kick();$('.tag').textContent='';$$('.keys button').forEach(b=>b.setAttribute('aria-pressed','false'));snd.hang();paint('#86b3e6',true);say('Алло?')}
 
 /* the phone rings until someone answers */
 function wake(){touched=true;pits.forEach(p=>p.classList.remove('demo'));phone.classList.remove('ring')}
