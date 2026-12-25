@@ -4,8 +4,8 @@ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,TG='https://t.
 const wait=ms=>new Promise(r=>setTimeout(r,ms)),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=t=>{t=clamp(t);return 1-(1-t)**3};
 const isVid=m=>m.v===1,mqm=matchMedia('(max-width:760px)'),mob=()=>mqm.matches,coarse=matchMedia('(pointer:coarse)').matches;
 /* phone browsers fire resize whenever the address bar slides: only a new width is a real resize */
-const onResize=[],box=()=>[innerWidth,$('.stage').offsetHeight];let last0=box(),rzT=0;
-const relay=()=>{const n=box();if((coarse||mob())&&n[0]===last0[0]&&Math.abs(n[1]-last0[1])<last0[1]*.2)return;last0=n;onResize.forEach(f=>f())};
+const onResize=[],box=()=>[innerWidth,innerHeight];let last0=box(),rzT=0;
+const relay=()=>{const n=box();if(coarse&&n[0]===last0[0]&&Math.abs(n[1]-last0[1])<last0[1]*.3)return;last0=n;onResize.forEach(f=>f())};
 addEventListener('resize',()=>{const turned=innerWidth!==last0[0];relay();if(turned&&(coarse||mob())){clearTimeout(rzT);rzT=setTimeout(()=>{last0=[0,0];relay()},350)}});
 
 /* ---------- sound: soft synthesized mechanics of an old phone, starts only after a touch ---------- */
@@ -40,13 +40,13 @@ let current=null,text='Алло?';
 function fit(){const cv=fit.c||(fit.c=document.createElement('canvas').getContext('2d'));cv.font='100px Dela, Portfolio';const w=cv.measureText(text).width*.985,small=mob(),call=small?word.classList.contains('up'):stage.classList.contains('call');
  const max=small?innerWidth*.92:innerWidth*(call?.47:.94),cap=small?innerWidth*(call?.105:.27):stage.offsetHeight*(call?.2:.32);const flat=!small&&innerHeight<=520;if(flat){word.style.fontSize=Math.min(innerWidth*(call?.4:.5)/w*100,stage.offsetHeight*(call?.12:.3))+'px';return}word.style.fontSize=Math.min(max/w*100,cap)+'px'}
 async function say(t){word.classList.add('off');await wait(calm?0:170);text=t;word.classList.toggle('up',t!=='Алло?');word.replaceChildren(...[...t].map((c,i)=>{const s=document.createElement('span');s.textContent=c;s.style.setProperty('--i',i);return s}));fit();word.offsetWidth;word.classList.remove('off')}
-(document.fonts?document.fonts.load('100px Dela','Алло?'):Promise.resolve()).then(fit);onResize.push(()=>{place();fit();if(current!=null&&current>0)size()});
+(document.fonts?document.fonts.load('100px Dela','Алло?'):Promise.resolve()).then(fit);onResize.push(()=>{place();fit();if(current!=null){plate(LINES[current].word);if(current>0)size()}});
 /* phone layout: the set is laid out big, shown small while it waits, and brought close once it is touched */
-function place(){if(!mob()){phone.style.removeProperty('--h');return}
- const W=stage.offsetWidth,S=stage.offsetHeight,D=Math.round(Math.min(W*.80,S*.415)),H=D/.5417,u=H/960,h0=Math.min(W*.8,S*.5);
+function place(){stage.style.height='';if(!mob()){phone.style.removeProperty('--h');return}
+ const W=stage.offsetWidth,S=stage.offsetHeight;stage.style.height=S+'px';const D=Math.round(Math.min(W*.80,S*.415)),H=D/.5417,u=H/960,h0=Math.min(W*.8,S*.5);
  phone.style.setProperty('--h',H+'px');stage.style.setProperty('--D',D+'px');
  phone.style.setProperty('--idle',`translate(${W/2-663*h0/960}px,${S*.5-W*.18}px) scale(${h0/H})`);phone.style.setProperty('--near',`translate(${W/2-679*u}px,${S-20-D/2-487.7*u}px)`);
- const hs=Math.max(46,Math.min(56,D*.2));stage.style.setProperty('--hs',hs+'px');stage.style.setProperty('--hx',Math.min(W/2+322*u,W-hs/2-8)-hs/2+'px');stage.style.setProperty('--hy',S-20-D/2+236*u-hs/2+'px');place.s=h0/H;stage.classList.add('rdy')}
+ const hs=Math.max(46,Math.min(56,D*.2));stage.style.setProperty('--hs',hs+'px');stage.style.setProperty('--hx',Math.min(W/2+322*u,W-hs/2-8)-hs/2+'px');stage.style.setProperty('--hy',S-20-D/2+236*u-hs/2+'px');const y0=S-20-D/2-487.7*u;place.seat={W,u,lie:y0+61*u+7,stand:y0+149*u+8};stage.style.setProperty('--seat',place.seat.lie+'px');place.s=h0/H;stage.classList.add('rdy')}
 place();
 
 /* ---------- rotary dial ---------- */
@@ -88,19 +88,23 @@ let call=0,item=null;
 function paint(c,ink){const r=dialEl.getBoundingClientRect(),s=stage.getBoundingClientRect(),x=r.left-s.left+r.width/2,y=r.top-s.top+r.height/2,R=Math.hypot(Math.max(x,s.width-x),Math.max(y,s.height-y));flood.style.background=c;
  stage.style.setProperty('--on',ink?'#17130d':'#fff');const end=()=>{stage.style.setProperty('--ground',c);flood.style.clipPath='circle(0)'};if(calm)return end();
  paint.a&&paint.a.cancel();if(mob()){flood.style.cssText=`background:${c};clip-path:none;inset:auto;width:128px;height:128px;border-radius:50%;left:${x-64}px;top:${y-64}px;transform:scale(0)`;paint.a=flood.animate([{transform:'scale(.05)'},{transform:`scale(${R/60})`}],{duration:520,easing:'cubic-bezier(.5,0,.2,1)'});paint.a.onfinish=()=>stage.style.setProperty('--ground',c);return}flood.style.cssText=`background:${c}`;paint.a=flood.animate([{clipPath:`circle(0px at ${x}px ${y}px)`},{clipPath:`circle(${R}px at ${x}px ${y}px)`}],{duration:750,easing:'cubic-bezier(.6,0,.2,1)'});paint.a.onfinish=end}
-function holes(el,ms=1150){if(calm)return;if(mob()){el.animate([{transform:'translateY(26px) scale(.93)',opacity:0},{transform:'none',opacity:1}],{duration:420,easing:'cubic-bezier(.22,1,.36,1)'});return}const id=call,t0=performance.now();(function f(n){const t=clamp((n-t0)/ms),w=el.offsetWidth,h=el.offsetHeight,m=Math.min(w,h),D=Math.hypot(w,h);if(t>=1||id!==call){el.style.clipPath='';return}
+function holes(el,ms=1150){if(calm)return;if(mob()){el.animate([{transform:'translateY(-54px) rotate(-5deg)',opacity:0},{opacity:1,offset:.35},{transform:'translateY(5px) rotate(1.2deg)',offset:.62},{transform:'translateY(-3px) rotate(-.5deg)',offset:.82},{transform:'none',opacity:1}],{duration:520,easing:'ease-out'});return}const id=call,t0=performance.now();(function f(n){const t=clamp((n-t0)/ms),w=el.offsetWidth,h=el.offsetHeight,m=Math.min(w,h),D=Math.hypot(w,h);if(t>=1||id!==call){el.style.clipPath='';return}
  const r=m*.085*ease(t/.35)+D*.62*clamp((t-.42)/.58)**2.4,q=m*(.33+.1*t),a0=-1.14+(1-ease(t))*4.2;let p='';for(let i=0;i<10;i++){const a=a0-i*.446,x=w/2+Math.cos(a)*q,y=h/2+Math.sin(a)*q;p+=`M${x-r} ${y}a${r} ${r} 0 1 0 ${2*r} 0a${r} ${r} 0 1 0 ${-2*r} 0Z`}
  el.style.clipPath=`path("${p}")`;requestAnimationFrame(f)})(t0)}
-function size(){const el=$('.media',show);if(!el)return;const cs=show.getBoundingClientRect(),W=cs.width,H=cs.height,a=mob()?Math.max(.8,item.w/item.h):item.w/item.h,w=Math.min(W,H*a);el.style.width=w+'px';el.style.height=w/a+'px';}
+function size(){const el=$('.media',show);if(!el)return;
+ if(mob()){const{W,u,lie,stand}=place.seat,ar=item.w/item.h,flat=ar>1.05,seat=flat?lie:stand,a=flat?ar:Math.max(.66,ar),H=seat-64,w=Math.min(flat?W*.92:372*u,H*a),h=w/a;el.style.cssText+=`;position:absolute;width:${w}px;height:${h}px;left:${(W-w)/2}px;top:${seat-h}px`;return}
+ el.style.position=el.style.left=el.style.top='';const cs=show.getBoundingClientRect(),W=cs.width,H=cs.height,a=item.w/item.h,w=Math.min(W,H*a);el.style.width=w+'px';el.style.height=w/a+'px';}
+/* the white centre of the dial carries the name, the way old sets carried their number */
+function plate(t){const p=$('.disc');p.textContent=t;if(!mob()||!t)return;const cv=fit.c;cv.font='100px Dela, Portfolio';p.style.fontSize=Math.min(30,parseFloat(stage.style.getPropertyValue('--D'))*.45/cv.measureText(t).width*100)+'px';if(!calm)p.animate([{opacity:0,transform:'scale(.7)'},{opacity:1,transform:'none'}],{duration:380,easing:'cubic-bezier(.34,1.5,.5,1)'})}
 async function connect(d){const id=++call,L=LINES[d];current=d;stage.classList.add('call');phone.classList.add('live');cord.kick();$$('.keys button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.dial===d)));$('.tag').textContent=d?'№ '+d:'@DanilaNS';
- paint(L.c,L.ink);say(L.word);show.replaceChildren();snd.line();
+ paint(L.c,L.ink);say(L.word);plate(L.word);show.replaceChildren();snd.line();
  if(!d){const c=document.createElement('div');c.className='card';c.innerHTML=`<p class="big">@DanilaNS</p><div class="row"><a class="pill" style="background:var(--red)" href="${TG}" target="_blank" rel="noopener">Написать в Telegram</a></div>`;show.append(c);if(!calm)c.animate([{transform:'translateY(60px) rotate(5deg)',opacity:0},{transform:'none',opacity:1}],{duration:700,easing:'cubic-bezier(.34,1.5,.5,1)'});return}
  const m=item=M[L.m],b=document.createElement('button');b.className='media';b.setAttribute('aria-label','Открыть: '+m.t);let e;
  if(isVid(m)){e=document.createElement('video');e.muted=e.loop=e.playsInline=true;e.poster=`thumbs/${m.i}-960.webp`;e.src=mob()?`media/${m.i}-m.mp4`:`media/${m.i}.mp4`}else{e=new Image();e.alt=m.t;e.src=`thumbs/${m.i}-960.webp`}
  b.append(e);b.onclick=()=>open(L.m,[1,2,3,4,5,6,7,8,9].map(n=>LINES[n].m));
  b.style.visibility='hidden';show.append(b);size();
  if(!isVid(m)&&e.decode)await Promise.race([e.decode().catch(()=>{}),wait(2500)]);await wait(calm?0:180);if(id!==call)return;b.style.visibility='';holes(b);if(isVid(m)){if(!calm)e.play().catch(()=>{})}else if(!mob()){const hi=new Image();hi.src=`media/${m.i}.jpg`;(hi.decode?hi.decode():Promise.resolve()).then(()=>{if(id===call)e.src=hi.src}).catch(()=>{})}}
-function hang(){call++;job++;g=null;press(null);if(rot>0){const j=job;busy=true;back().then(()=>{if(j===job)busy=false})}else busy=false;current=null;item=null;show.replaceChildren();stage.classList.remove('call');phone.classList.remove('live');cord.kick();$('.tag').textContent='';$$('.keys button').forEach(b=>b.setAttribute('aria-pressed','false'));snd.hang();paint('#86b3e6',true);say('Алло?')}
+function hang(){call++;job++;g=null;press(null);if(rot>0){const j=job;busy=true;back().then(()=>{if(j===job)busy=false})}else busy=false;current=null;item=null;plate('');show.replaceChildren();stage.classList.remove('call');phone.classList.remove('live');cord.kick();$('.tag').textContent='';$$('.keys button').forEach(b=>b.setAttribute('aria-pressed','false'));snd.hang();paint('#86b3e6',true);say('Алло?')}
 
 /* the phone rings until someone answers */
 function wake(){touched=true;pits.forEach(p=>p.classList.remove('demo'));phone.classList.remove('ring')}
