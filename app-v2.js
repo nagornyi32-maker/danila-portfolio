@@ -42,7 +42,7 @@ async function say(t){word.classList.add('off');await wait(calm?0:170);text=t;wo
 const dialEl=$('.dial'),rotor=$('.rotor'),STOP=31,STEP=25.56,deg=d=>-65.5-STEP*((d||10)-1),full=d=>STOP-deg(d);
 let g=null,rot=0,spin=0,busy=false,touched=false;
 /* ten finger holes that really sink: each one is a cut-out of the dial itself */
-const pitBox=$('.pits'),HOLE=[[66.29,84.1],[65.67,15.61],[49.3,12.22],[33.07,16.22],[20.15,26.83],[13.07,41.98],[13.23,58.69],[20.57,73.71],[33.68,84.08],[49.99,87.79]],PW=13.8;
+const pitBox=$('.pits'),HOLE=[[66.29,84.1],[65.67,15.61],[49.3,12.22],[33.07,16.22],[20.15,26.83],[13.07,41.98],[13.23,58.69],[20.57,73.71],[33.68,84.08],[49.99,87.79]],PW=14.8;
 const pits=HOLE.map(([x,y])=>{const p=document.createElement('i'),f=document.createElement('b');p.style.left=x+'%';p.style.top=y+'%';f.style.backgroundImage=`url("${rotor.src}")`;f.style.backgroundPosition=[x,y].map(v=>(v-PW/2)/(100-PW)*100+'%').join(' ');p.append(f);pitBox.append(p);return p});
 const press=d=>{pits.forEach((p,i)=>p.classList.toggle('down',i===d));if(d==null){dialEl.style.transform='';return}const[x,y]=HOLE[d];dialEl.style.transform=`perspective(700px) rotateX(${(50-y)*-.06}deg) rotateY(${(x-50)*-.06}deg)`};
 const lift=d=>pits.forEach((p,i)=>p.classList.toggle('up',i===d));
